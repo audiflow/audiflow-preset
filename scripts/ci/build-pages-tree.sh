@@ -9,6 +9,9 @@
 #   - Runs select-deploy-targets.sh in $1.
 #   - For each winning tag, materializes a git worktree and rsyncs presets/ into
 #     ${out}/${deployDir}/v${major}/.
+#   - For dev winners, bump-dev-tree.sh raises the dataVersions of presets the
+#     tag changed (DEV_LIVE_BASE_URL, when set, is the site root it reads the
+#     live dev versions from).
 #   - Output tree is suitable for actions/upload-pages-artifact (no .git, no
 #     deploy-history maintenance).
 #
@@ -57,4 +60,8 @@ while IFS=' ' read -r env major minor tag dir; do
   rsync -a --delete "$wt/presets/" "$target/"
   git worktree remove --force "$wt" || true
   rm -rf "$wt"
+  if [ "$env" = "dev" ]; then
+    DEV_LIVE_URL="${DEV_LIVE_BASE_URL:+$DEV_LIVE_BASE_URL/$dir/v$major}" \
+      bash "$HERE/bump-dev-tree.sh" "$tag" "$target"
+  fi
 done <<<"$plan"
