@@ -289,6 +289,14 @@
         }
       },
       {
+        "displayName": "ピーター・ティール編",
+        "id": "peter_thiel",
+        "pattern": {
+          "pattern": "ピーター・ティール編",
+          "source": "title"
+        }
+      },
+      {
         "displayName": "特別編",
         "episodeListing": {
           "showYearHeaders": true,
