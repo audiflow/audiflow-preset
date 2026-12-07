@@ -121,7 +121,7 @@ In GitHub Settings > Rulesets:
 
 - Remove rules targeting `prod/**`, `stg/**`, `dev/**`, `feat/**`.
 - Add rule for `main` and `develop`: require PR, require `validate` status check, block force-push and deletion.
-- Add tag protection rule for `prod/**` and `dev/**`: restrict creators to maintainers + `audiflow-ci-bot[bot]`; block deletion and update.
+- Add tag protection rule for `prod/**`: restrict creators to maintainers + `audiflow-ci-bot[bot]`; block deletion and update. Leave `dev/**` movable: dev previews are updated by force-moving the tag (see docs/architecture/multi-env-deploy.md#dev-channel).
 
 ## 7. Notify editor team
 

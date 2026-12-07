@@ -14,7 +14,7 @@ One long-lived branch, `main`: `prod/v{M}.{m}` tags are cut here automatically. 
 
 - `schemaVersion` is read from `presets/meta.json` (sole SoT for schema major).
 - `dataVersion` is read from `presets/meta.json`, bumped automatically by CI on every push.
-- Never put a dev tag on a commit that already carries a prod tag. `actions/deploy-pages` identifies a deployment by commit SHA, so a second deploy of the same SHA reports success while Pages keeps serving the first one.
+- Never put a dev tag on a commit that was already deployed by any tag (a prod tag, or an earlier dev tag). `actions/deploy-pages` identifies a deployment by commit SHA, so a second deploy of the same SHA reports success while Pages keeps serving whatever was live.
 
 ## Deploy artifact layout
 
