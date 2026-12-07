@@ -8,13 +8,14 @@ Single long-lived branch: `main`. PRs target `main` directly (the former `develo
 
 `presets/` and `schema/` live at the repo root.
 
-Deployment is driven by tags. `deploy-pages.yml` builds an artifact from the winning tags' contents and deploys it via GitHub Actions; Pages source is set to "GitHub Actions", no persistent deploy branch. The workflow still triggers on both `prod/v*.*` and `dev/v*.*` tags and picks a winner independently per `(env, major)` — but with `develop` retired, nothing pushes `dev/*` tags automatically anymore; they'd only appear from a manual tag:
+Deployment is driven by tags. `deploy-pages.yml` builds an artifact from the winning tags' contents and deploys it via GitHub Actions; Pages source is set to "GitHub Actions", no persistent deploy branch. The workflow triggers on both `prod/v*.*` and `dev/v*.*` tags and picks a winner independently per `(env, major)`:
 
-| Tag | Deploy path | URL |
-|-----|-------------|-----|
-| `prod/v7.*` (max minor) | `/assets/v7/` | `audiflow.github.io/audiflow-preset/assets/v7/` |
-| `dev/v7.*` (max minor, if ever pushed) | `/assets-dev/v7/` | `audiflow.github.io/audiflow-preset/assets-dev/v7/` |
-| `prod/v8.*` (max minor) | `/assets/v8/` | ... |
+| Tag | Deploy path | Read by |
+|-----|-------------|---------|
+| `prod/v8.*` (max minor) | `/assets/v8/` | app prod flavor |
+| `dev/v8.*` (max minor) | `/assets-dev/v8/` | app dev and stg flavors |
+
+`dev/*` tags are pushed by hand on an unmerged PR branch commit to preview it on the dev channel (never on a commit that carries a prod tag: Pages dedupes deployments by SHA). The build raises the dev tree's `dataVersion`s for presets the tag changed so dev apps refetch; see docs/architecture/multi-env-deploy.md#dev-channel.
 
 Old-major hotfix: check out an old tag, branch, fix, tag the next free minor manually.
 

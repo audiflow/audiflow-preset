@@ -26,7 +26,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
-          fetch-depth: 1
+          # Full history: dev builds diff each dev tag against its merge-base with main.
+          fetch-depth: 0
 
       - name: Fetch all matching tags
         run: |
@@ -35,6 +36,8 @@ jobs:
             "+refs/tags/dev/*:refs/tags/dev/*"
 
       - name: Build deploy tree from tags
+        env:
+          DEV_LIVE_BASE_URL: https://audiflow.github.io/audiflow-preset
         run: bash scripts/ci/build-pages-tree.sh . _site
 
       - name: Upload Pages artifact

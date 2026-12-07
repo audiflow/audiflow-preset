@@ -24,6 +24,7 @@ For old majors, follow the [hotfix steps](#hotfix-on-an-old-schema-major) instea
 3. Do NOT manually bump `dataVersion` -- CI handles it.
 4. Validate locally.
 5. Open a PR into `main`.
+6. Optional: preview on the dev channel (dev/stg app flavors) by tagging the PR head `dev/v{M}.{n}`; see [Dev channel](../architecture/multi-env-deploy.md#dev-channel).
 
 ## Adding a playlist to an existing preset
 
@@ -49,4 +50,4 @@ See `docs/development/version-branch-rollout.md`.
 
 - **PR to `main`** (`validate.yml`): downloads `audiflow-editor` matching `presets/meta.json:.schemaVersion` on the PR head, runs `validate`.
 - **Push to `main`** (`bump-versions.yml`): bumps `dataVersion`, commits, tags `prod/v{M}.{d}`, pushes tag. The workflow still accepts `develop` and would tag `dev/`, but that branch no longer exists.
-- **Push of any `prod/v*.*` or `dev/v*.*` tag** (`deploy-pages.yml`): builds a Pages artifact from all matching tags (highest minor per env+major wins) and deploys it via GitHub Actions. No persistent deploy branch.
+- **Push of any `prod/v*.*` or `dev/v*.*` tag** (`deploy-pages.yml`): builds a Pages artifact from all matching tags (highest minor per env+major wins) and deploys it via GitHub Actions. The dev tree's changed presets get their `dataVersion`s raised during the build. No persistent deploy branch.
