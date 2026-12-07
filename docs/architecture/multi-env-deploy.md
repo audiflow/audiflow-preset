@@ -4,7 +4,7 @@ This repo serves prod and dev environments across multiple schema majors from a 
 
 ## Source model
 
-One long-lived branch, `main`: `prod/v{M}.{m}` tags are cut here automatically. The former `develop` branch, which cut `dev/v{M}.{m}` tags, was retired; `dev/v7.10` is the last dev tag, so `assets-dev/v7/` is frozen and no `assets-dev/v8/` exists unless a `dev/v8.*` tag is pushed manually.
+One long-lived branch, `main`: `prod/v{M}.{m}` tags are cut here automatically. The former `develop` branch was retired; `dev/v{M}.{m}` tags are now pushed by hand on an unmerged PR branch commit to preview a change on the dev channel, which the app's dev and stg flavors read. See [Dev channel](#dev-channel).
 
 `presets/` and `schema/` live at the repo root. There is no per-env or per-version source directory.
 
@@ -14,7 +14,7 @@ One long-lived branch, `main`: `prod/v{M}.{m}` tags are cut here automatically. 
 
 - `schemaVersion` is read from `presets/meta.json` (sole SoT for schema major).
 - `dataVersion` is read from `presets/meta.json`, bumped automatically by CI on every push.
-- Same commit may carry multiple env tags (e.g. `prod/v7.10` and `dev/v7.10`) when promotion produces identical content.
+- Never put a dev tag on a commit that already carries a prod tag. `actions/deploy-pages` identifies a deployment by commit SHA, so a second deploy of the same SHA reports success while Pages keeps serving the first one.
 
 ## Deploy artifact layout
 
@@ -33,6 +33,21 @@ _site/
 - Push to `main` (touching `presets/**.json`) -> `bump-versions.yml` runs `audiflow-editor bump-versions`, commits, and tags `{env}/v{schemaVersion}.{dataVersion}`.
 - That tag push -> `deploy-pages.yml` enumerates all matching tags, picks the highest minor per `(env, major)`, builds the deploy tree from the winning tags' `presets/` content into `_site/`, uploads it via `actions/upload-pages-artifact`, and publishes it via `actions/deploy-pages`. Each deploy fully replaces the live tree; directories without a backing tag (e.g. legacy `assets-stg/*`) simply do not appear in the new artifact.
 
+## Dev channel
+
+To preview a PR on the dev channel, tag its head commit and push the tag:
+
+```bash
+git tag dev/v8.13            # minor above every existing dev/v8.* tag
+git push origin dev/v8.13
+# After more commits on the same PR, move the tag:
+git tag -f dev/v8.13 && git push -f origin dev/v8.13
+```
+
+The branch commit still carries main's `dataVersion`s, and the app skips a preset whose `dataVersion` equals its cached one. So when `build-pages-tree.sh` exports the dev winner, `bump-dev-tree.sh` sets every preset changed since the tag's merge-base with `main` to one past the highest version among the tag, `main`, and the live `assets-dev` site, and does the same for the root `meta.json`. Nothing is committed; the bump exists only in the deployed tree. Every deploy repeats it, so a prod deploy also advances the dev versions and dev apps refetch once.
+
+A dev tag whose commit is already in `main` has no changes against its merge-base and deploys unchanged.
+
 ## Schema major lifecycle
 
 1. Schema v7 is current: `presets/meta.json:.schemaVersion = 7`.
@@ -44,7 +59,7 @@ _site/
 ## Branch + tag protection
 
 - `main`: PR required, `validate` must pass, no force-push, no delete.
-- Tags `prod/**`, `dev/**`: protected ruleset; only maintainers and `audiflow-ci-bot[bot]` can create; no delete, no overwrite.
+- Tags `prod/**`: never overwrite. Tags `dev/**`: may be moved with `git tag -f` to update a dev preview.
 
 ## GitHub Pages configuration
 
