@@ -1,8 +1,8 @@
 {
-  "dataVersion": 11,
+  "dataVersion": 12,
   "presets": [
     {
-      "dataVersion": 3,
+      "dataVersion": 4,
       "displayName": "Coten Radio",
       "feedUrlHints": [
         "https://anchor.fm/s/8c2088c/podcast/rss"
