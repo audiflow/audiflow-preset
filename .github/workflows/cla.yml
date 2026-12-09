@@ -21,4 +21,7 @@ permissions:
 jobs:
   cla:
     uses: audiflow/.github/.github/workflows/cla-reusable.yml@main
-    secrets: inherit
+    # Pass the one secret the reusable workflow declares; `inherit` would
+    # hand it every secret this repository has.
+    secrets:
+      CLA_TOKEN: ${{ secrets.CLA_TOKEN }}
