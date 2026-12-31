@@ -284,7 +284,7 @@ With no arguments this validates all of `presets/` (pass files or directories to
 4. Make changes, keeping the DESIGN.md in sync
 5. Preview with `./editor.sh` to verify grouping looks correct in the browser (optional)
 6. Validate with `schema/scripts/validate.sh`
-7. Do not bump `dataVersion` by hand: on merge to `main`, CI runs `audiflow-editor bump-versions` and tags the result (see `docs/architecture/multi-env-deploy.md`)
+7. Do not bump `dataVersion` by hand: on merge to `develop` or `main`, CI runs `audiflow-editor bump-versions` and tags the result (see `docs/architecture/multi-env-deploy.md`)
 
 ---
 

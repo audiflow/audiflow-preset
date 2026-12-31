@@ -4,7 +4,7 @@ Preset configuration data for all environments. Static JSON files deployed to Gi
 
 ## Branch and deployment model
 
-Single long-lived branch: `main`. PRs target `main` directly (the former `develop` branch was retired; `origin/develop` no longer exists). Each push to `main` touching `presets/**.json` is auto-tagged `prod/v{schemaVersion}.{dataVersion}` (skipped if the version didn't change or the tag already exists).
+Two long-lived branches: `main` (promoted/stable) and `develop` (current-major integration branch). Data PRs target `develop`; `develop` is promoted to `main` via PR. Each push touching `presets/**.json` is auto-tagged `prod/v{schemaVersion}.{dataVersion}` on `main` or `dev/v{schemaVersion}.{dataVersion}` on `develop` (skipped if the version didn't change or the tag already exists). Both branches are protected by the `base-branches` ruleset.
 
 `presets/` and `schema/` live at the repo root.
 
@@ -15,7 +15,7 @@ Deployment is driven by tags. `deploy-pages.yml` builds an artifact from the win
 | `prod/v8.*` (max minor) | `/assets/v8/` | app prod flavor |
 | `dev/v8.*` (max minor) | `/assets-dev/v8/` | app dev and stg flavors |
 
-`dev/*` tags are pushed by hand on an unmerged PR branch commit to preview it on the dev channel (never on a commit that carries a prod tag: Pages dedupes deployments by SHA). The build raises the dev tree's `dataVersion`s for presets the tag changed so dev apps refetch; see docs/architecture/multi-env-deploy.md#dev-channel.
+`dev/*` tags can also be pushed by hand on an unmerged PR branch commit to preview it on the dev channel (never on a commit that carries a prod tag: Pages dedupes deployments by SHA). The build raises the dev tree's `dataVersion`s for presets the tag changed so dev apps refetch; see docs/architecture/multi-env-deploy.md#dev-channel.
 
 Old-major hotfix: check out an old tag, branch, fix, tag the next free minor manually.
 
@@ -73,8 +73,8 @@ schema/scripts/validate.sh presets/**/*.json
 
 ## When changing this repository
 
-- Data changes go through a PR into `main`
+- Data changes go through a PR into `develop`, then a `develop` -> `main` PR
 - All JSON must conform to schemas in `schema/`
-- Changes to `presets/` deploy automatically on merge to `main` (auto-tag + `deploy-pages.yml`)
+- Changes to `presets/` deploy automatically on merge (`develop` -> dev channel, `main` -> prod; auto-tag + `deploy-pages.yml`)
 - Schema SSoT is in the editor repo; vendor updated schemas into `schema/`
 - Check whether docs/specs/file-structure.md needs updating

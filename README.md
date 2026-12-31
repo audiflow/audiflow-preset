@@ -12,7 +12,14 @@ The [audiflow-preset-editor](https://github.com/audiflow/audiflow-preset-editor)
 
 ## Branch and deployment model
 
-One long-lived branch, `main`. Each push to `main` that touches `presets/**.json` is auto-tagged `prod/v{schemaVersion}.{dataVersion}`. The former `develop` branch was retired; `dev/v{schemaVersion}.{dataVersion}` tags are pushed by hand on an unmerged PR branch commit to preview it on the dev channel (see [docs/architecture/multi-env-deploy.md](docs/architecture/multi-env-deploy.md#dev-channel)).
+Two long-lived branches:
+
+| Branch | Role |
+|--------|------|
+| `main` | Promoted/stable. Each push touching `presets/**.json` is auto-tagged `prod/v{schemaVersion}.{dataVersion}`. |
+| `develop` | Current-major integration branch. Each push touching `presets/**.json` is auto-tagged `dev/v{schemaVersion}.{dataVersion}`. |
+
+An unmerged PR branch commit can also be previewed on the dev channel by pushing a `dev/v{schemaVersion}.{dataVersion}` tag by hand (see [docs/architecture/multi-env-deploy.md](docs/architecture/multi-env-deploy.md#dev-channel)).
 
 `presets/` and `schema/` live at the repo root.
 
@@ -24,7 +31,7 @@ Deployment is driven by **tags**, not branches. Each tag push builds a Pages art
 | `dev/v7.*` (max minor) | `/assets-dev/v7/` | `audiflow.github.io/audiflow-preset/assets-dev/v7/` |
 | `prod/v8.*` (max minor) | `/assets/v8/` | ... |
 
-Changes reach prod through a PR into `main`. Old-major hotfix: check out an old tag, branch, fix, manually tag the next free minor.
+Promotion: `develop` -> PR -> `main`. Old-major hotfix: check out an old tag, branch, fix, manually tag the next free minor.
 
 Multiple schema majors are served concurrently as long as their tags exist.
 
@@ -58,8 +65,8 @@ schema/scripts/validate.sh presets/2e86c4b573b7/playlists/regular.json
 
 ## CI pipelines
 
-- **validate.yml** -- On PR to `main`: reads `presets/meta.json:.schemaVersion`, downloads the matching `audiflow-editor` release, validates all JSON in `presets/`.
-- **bump-versions.yml** -- On push to `main`: bumps `dataVersion`, commits as the CI bot, and auto-tags `prod/v{schemaVersion}.{dataVersion}`. The workflow triggers still list the retired `develop` branch, which would have been tagged `dev/v{...}`.
+- **validate.yml** -- On PR to `main`/`develop`: reads `presets/meta.json:.schemaVersion`, downloads the matching `audiflow-editor` release, validates all JSON in `presets/`.
+- **bump-versions.yml** -- On push to `main`/`develop`: bumps `dataVersion`, commits as the CI bot, and auto-tags `prod/v{schemaVersion}.{dataVersion}` (from `main`) or `dev/v{...}` (from `develop`).
 - **deploy-pages.yml** -- On push of any `prod/v*.*` or `dev/v*.*` tag: enumerates all matching tags, picks the highest-minor per `(env, major)`, assembles a Pages artifact from those tags, and deploys it via `actions/upload-pages-artifact` + `actions/deploy-pages` (Pages source = "GitHub Actions").
 
 ## Ecosystem

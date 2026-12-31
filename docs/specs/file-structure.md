@@ -4,7 +4,7 @@
 
 Defines the three-level JSON file hierarchy used by this repository to store preset configurations. All consumers (app, editor, CI tools) depend on this structure.
 
-This file structure lives at the repo root on `main`; deploy tags (`prod/v*.*`, `dev/v*.*`) snapshot it.
+This file structure lives at the repo root on `main` and `develop`; deploy tags (`prod/v*.*`, `dev/v*.*`) snapshot it.
 
 ## Definitions
 

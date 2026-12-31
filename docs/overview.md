@@ -8,7 +8,7 @@ audiflow-preset is the configuration data repository for the audiflow podcast ec
 
 - Store preset configuration JSON files served to the prod and dev channels (the app's stg flavor reads the dev channel)
 - Host vendored JSON Schema files and local validation tooling (`schema/` at the repo root; validation runs the `audiflow-editor` binary, which embeds the schemas)
-- Provide CI pipelines for validation (on PR), version bumping and tagging (on push to `main`), and deployment (on push of a `prod/v*.*` or `dev/v*.*` tag)
+- Provide CI pipelines for validation (on PR), version bumping and tagging (on push to `main` or `develop`), and deployment (on push of a `prod/v*.*` or `dev/v*.*` tag)
 - Auto-bump `dataVersion` fields via CI when presets change
 
 ## Non-responsibilities
@@ -26,7 +26,7 @@ audiflow-preset is the configuration data repository for the audiflow podcast ec
 - **PresetMeta** (`{presetId}/meta.json`): Per-preset file with feed matching rules and ordered playlist IDs.
 - **dataVersion**: Monotonically increasing integer bumped by CI when data changes. Used by the app for cache invalidation.
 - **schemaVersion**: Integer indicating structural schema version. Bumped only when JSON structure changes (not data-only changes).
-- **Deploy tag**: `{env}/v{schemaVersion}.{dataVersion}` with `env` in `{prod, dev}`. Data and schemas live on `main`; the highest-minor tag per `(env, major)` is deployed (see docs/architecture/multi-env-deploy.md).
+- **Deploy tag**: `{env}/v{schemaVersion}.{dataVersion}` with `env` in `{prod, dev}`. Data and schemas live on `main` and `develop`; the highest-minor tag per `(env, major)` is deployed (see docs/architecture/multi-env-deploy.md).
 
 ## Primary entry points
 

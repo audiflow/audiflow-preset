@@ -33,15 +33,15 @@ The `main` branch holds everything:
 ## Main data flow
 
 1. User edits configs in `audiflow-preset-editor` (local-first)
-2. User commits changes on a branch and opens a PR into `main`
+2. User commits changes on a branch and opens a PR into `develop` (later promoted to `main` via PR)
 3. On PR: CI downloads pre-compiled `audiflow-editor` binary, runs `validate` against `presets/`
-4. On merge: CI runs `audiflow-editor bump-versions` to auto-increment `dataVersion` fields, commits, and tags `prod/v{schemaVersion}.{dataVersion}`
+4. On merge: CI runs `audiflow-editor bump-versions` to auto-increment `dataVersion` fields, commits, and tags `dev/v{schemaVersion}.{dataVersion}` (on `develop`) or `prod/v{schemaVersion}.{dataVersion}` (on `main`)
 5. The tag push triggers `deploy-pages.yml`, which builds a Pages artifact from the highest-minor tag per `(env, major)` (e.g., `/assets/v8/`, `/assets-dev/v8/`) and deploys it
 6. App fetches `meta.json` -> preset meta -> playlist definitions (lazy, cached)
 
 ## Primary interfaces
 
-- **Input**: JSON files authored by the editor tool, merged into `main` via PR
+- **Input**: JSON files authored by the editor tool, merged into `develop` and then `main` via PR
 - **Output**: Static files served at `https://audiflow.github.io/audiflow-preset/`
 - **External dependencies**:
   - `audiflow-preset-editor` (pre-compiled `audiflow-editor` binary): validation and version bumping
@@ -56,7 +56,7 @@ The `main` branch holds everything:
 - The `presets/` directory at each winning tag is the deployment root for that `(env, major)`
 - Three schemas govern three file types: root index, preset meta, playlist definition
 - Multiple schema versions can be served concurrently (e.g., `/assets/v7/` and `/assets/v8/`)
-- `main` is the only long-lived branch; old majors are served from their existing tags
+- `main` and `develop` are the long-lived branches; old majors are served from their existing tags
 
 ## When to update
 

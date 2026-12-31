@@ -4,7 +4,7 @@ This repo serves prod and dev environments across multiple schema majors from a 
 
 ## Source model
 
-One long-lived branch, `main`: `prod/v{M}.{m}` tags are cut here automatically. The former `develop` branch was retired; `dev/v{M}.{m}` tags are now pushed by hand on an unmerged PR branch commit to preview a change on the dev channel, which the app's dev and stg flavors read. See [Dev channel](#dev-channel).
+Two long-lived branches: `main` (promoted/stable; `prod/v{M}.{m}` tags are cut here automatically) and `develop` (current-major integration branch; `dev/v{M}.{m}` tags are cut here automatically). The dev channel is read by the app's dev and stg flavors. Promotion is `develop` -> PR -> `main`. A `dev/v{M}.{m}` tag can also be pushed by hand on an unmerged PR branch commit to preview it on the dev channel; see [Dev channel](#dev-channel).
 
 `presets/` and `schema/` live at the repo root. There is no per-env or per-version source directory.
 
@@ -30,7 +30,7 @@ _site/
 
 ## How it works
 
-- Push to `main` (touching `presets/**.json`) -> `bump-versions.yml` runs `audiflow-editor bump-versions`, commits, and tags `prod/v{schemaVersion}.{dataVersion}`.
+- Push to `main` or `develop` (touching `presets/**.json`) -> `bump-versions.yml` runs `audiflow-editor bump-versions`, commits, and tags `prod/v{schemaVersion}.{dataVersion}` (from `main`) or `dev/v{schemaVersion}.{dataVersion}` (from `develop`).
 - That tag push -> `deploy-pages.yml` enumerates all matching tags, picks the highest minor per `(env, major)`, builds the deploy tree from the winning tags' `presets/` content into `_site/`, uploads it via `actions/upload-pages-artifact`, and publishes it via `actions/deploy-pages`. Each deploy fully replaces the live tree; directories without a backing tag (e.g. legacy `assets-stg/*`) simply do not appear in the new artifact.
 
 ## Dev channel
@@ -58,7 +58,7 @@ A dev tag whose commit is already in `main` has no changes against its merge-bas
 
 ## Branch + tag protection
 
-- `main` (ruleset `base-branches`): PR required with one approving code-owner review, required status check `cla / cla-check`, no force-push, no delete. `validate.yml` runs on PRs but is not a required check.
+- `main` and `develop` (ruleset `base-branches`): PR required with one approving code-owner review, required status check `cla / cla-check`, no force-push, no delete. `validate.yml` runs on PRs but is not a required check.
 - Tags `prod/**`: never overwrite (`bump-and-tag.sh` skips a tag that already exists; no tag ruleset is configured). Tags `dev/**`: may be moved with `git tag -f` to update a dev preview.
 
 ## GitHub Pages configuration
