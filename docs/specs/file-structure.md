@@ -4,14 +4,14 @@
 
 Defines the three-level JSON file hierarchy used by this repository to store preset configurations. All consumers (app, editor, CI tools) depend on this structure.
 
-Note: This file structure exists on env/version branches (e.g., `prod/v7`, `dev/v7`), not on `main`. The `main` branch holds infrastructure only (workflows, docs, scripts).
+This file structure lives at the repo root on `main`; deploy tags (`prod/v*.*`, `dev/v*.*`) snapshot it.
 
 ## Definitions
 
 - **Root index**: `presets/meta.json` -- discovery file listing all available presets
 - **PresetMeta**: `presets/{presetId}/meta.json` -- per-podcast feed matching and playlist list
 - **Playlist definition**: `presets/{presetId}/playlists/{playlistId}.json` -- episode grouping/filtering/sorting rules
-- **presetId**: Directory name identifying a podcast preset (e.g., `coten_radio`, `business-wars`)
+- **presetId**: Directory name identifying a podcast preset (e.g., `2e86c4b573b7`). New IDs are the first 12 hex characters of the MD5 of the trimmed `podcastGuid`, or of the first non-empty trimmed `feedUrls` entry when there is no GUID; `audiflow-editor validate` checks the derivation for 12-hex IDs and skips other (grandfathered) IDs
 - **playlistId**: Filename (without `.json`) of a playlist definition; must match the `id` field inside the file
 
 ## Scope
@@ -23,13 +23,11 @@ This document defines:
 - The loading strategy for consumers
 
 This document does not define:
-- Full schema field descriptions (see `schema/*.schema.json` on env branches)
+- Full schema field descriptions (see `schema/*.schema.json`)
 - Resolver algorithm behavior (see schema descriptions in `schema/playlist-definition.schema.json`)
 - Editor workflow for creating configs (see editor repo docs)
 
 ## Directory layout
-
-On each env/version branch (e.g., `prod/v7`):
 
 ```
 presets/
@@ -39,11 +37,12 @@ presets/
     playlists/
       {playlistId}.json                  # Playlist def (schema: playlist-definition.schema.json)
 schema/
+  VERSION                                # Schema major; picks the audiflow-editor release for validate.sh
   preset-index.schema.json               # Schema for root index
   preset-meta.schema.json                # Schema for preset meta
   playlist-definition.schema.json        # Schema for playlist definitions
   scripts/validate.sh                    # Local validation script
-  examples/                              # Reference examples per resolver type
+  examples/                              # Reference examples per grouping method
   docs/                                  # Generated schema documentation
 ```
 
@@ -74,20 +73,21 @@ Each entry in `presets` (PresetSummary):
 | `podcastGuid` | string | no | GUID for exact matching (checked before feedUrls) |
 | `feedUrls` | string[] | yes | Exact feed URLs for matching (min 1) |
 | `yearGroupedEpisodes` | boolean | no | Show year headers in all-episodes view (default: false) |
+| `showEpisodeThumbnail` | boolean | no | Show the episode thumbnail on rows of the main episode list (default: true) |
 | `playlists` | string[] | yes | Ordered playlist IDs; each maps to `playlists/{id}.json` (min 1) |
 
 ## Playlist definition (`{presetId}/playlists/{playlistId}.json`)
 
-Required fields: `id`, `displayName`, `resolverType`.
+Required fields: `id`, `displayName`, `grouping`, `priority`.
 
-Valid `resolverType` values:
+Valid `grouping.by` values:
 
-| Resolver | Grouping strategy | Key fields |
-|----------|-------------------|------------|
-| `rss` | By iTunes season number from RSS metadata | `nullSeasonGroupKey`, `titleExtractor`, `presetEpisodeExtractor` |
-| `category` | By title regex patterns in `groups` array | `groups` (required) |
-| `year` | By publication year | `titleExtractor`, `presetEpisodeExtractor` |
-| `titleAppearanceOrder` | By recurring title pattern, ordered by first appearance | `titleExtractor`, `groups[0].pattern` (fallback) |
+| Grouping method | Grouping strategy | Key fields |
+|-----------------|-------------------|------------|
+| `seasonNumber` | By season number from feed data or titles | `grouping.numberingExtractor` (optional) |
+| `year` | By publication year | -- |
+| `titleDiscovery` | By recurring patterns found in episode titles | `groupItem.titleExtractor` |
+| `titleClassifier` | By matching titles against defined patterns | `grouping.staticClassifiers` (required) |
 
 See `schema/playlist-definition.schema.json` for complete field definitions.
 
@@ -114,15 +114,15 @@ Each level is independently cacheable. The `dataVersion` fields enable cache inv
 
 - Missing required fields in any JSON file
 - `id` mismatch between filename/directory and field value
-- `resolverType` value not in `[rss, category, year, titleAppearanceOrder]`
-- `category` resolver without a `groups` array
+- `grouping.by` value not in `[seasonNumber, year, titleDiscovery, titleClassifier]`
+- `titleClassifier` grouping without a `grouping.staticClassifiers` array
 - `dataVersion` or `playlistCount` mismatch between root index and preset meta
 - Additional properties not defined in the schema (all schemas use `additionalProperties: false`)
 
 ## Compatibility notes
 
 - Adding new optional fields to playlist definitions is backward-compatible (app ignores unknown fields if schema allows)
-- Adding new resolver types requires app update (unknown resolver types are not handled)
+- Adding new grouping methods requires app update (unknown `grouping.by` values are not handled)
 - Changing `schemaVersion` signals a potentially breaking structural change
 - `dataVersion` changes are always backward-compatible (data-only)
 
@@ -131,6 +131,6 @@ Each level is independently cacheable. The `dataVersion` fields enable cache inv
 Update this document when:
 - New file types are added to the hierarchy
 - Required fields change in any of the three schemas
-- New resolver types are introduced
+- New grouping methods are introduced
 - Loading strategy or caching behavior changes
 - Consistency rules are added or modified

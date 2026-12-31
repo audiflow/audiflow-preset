@@ -30,7 +30,7 @@ _site/
 
 ## How it works
 
-- Push to `main` (touching `presets/**.json`) -> `bump-versions.yml` runs `audiflow-editor bump-versions`, commits, and tags `{env}/v{schemaVersion}.{dataVersion}`.
+- Push to `main` (touching `presets/**.json`) -> `bump-versions.yml` runs `audiflow-editor bump-versions`, commits, and tags `prod/v{schemaVersion}.{dataVersion}`.
 - That tag push -> `deploy-pages.yml` enumerates all matching tags, picks the highest minor per `(env, major)`, builds the deploy tree from the winning tags' `presets/` content into `_site/`, uploads it via `actions/upload-pages-artifact`, and publishes it via `actions/deploy-pages`. Each deploy fully replaces the live tree; directories without a backing tag (e.g. legacy `assets-stg/*`) simply do not appear in the new artifact.
 
 ## Dev channel
@@ -58,8 +58,8 @@ A dev tag whose commit is already in `main` has no changes against its merge-bas
 
 ## Branch + tag protection
 
-- `main`: PR required, `validate` must pass, no force-push, no delete.
-- Tags `prod/**`: never overwrite. Tags `dev/**`: may be moved with `git tag -f` to update a dev preview.
+- `main` (ruleset `base-branches`): PR required with one approving code-owner review, required status check `cla / cla-check`, no force-push, no delete. `validate.yml` runs on PRs but is not a required check.
+- Tags `prod/**`: never overwrite (`bump-and-tag.sh` skips a tag that already exists; no tag ruleset is configured). Tags `dev/**`: may be moved with `git tag -f` to update a dev preview.
 
 ## GitHub Pages configuration
 
