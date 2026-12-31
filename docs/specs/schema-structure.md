@@ -18,7 +18,7 @@ This document does not cover:
 
 ## Schema location
 
-Schemas live under `schema/` at the repo root on `main` as a vendored copy. Validation does not read them: both `schema/scripts/validate.sh` (release matching `schema/VERSION`) and CI `validate.yml` (release matching `presets/meta.json:.schemaVersion`) run `audiflow-editor validate`, which uses the schemas embedded in the binary.
+Schemas live under `schema/` at the repo root on `main` and `develop` as a vendored copy. Validation does not read them: both `schema/scripts/validate.sh` (release matching `schema/VERSION`) and CI `validate.yml` (release matching `presets/meta.json:.schemaVersion`) run `audiflow-editor validate`, which uses the schemas embedded in the binary.
 
 ```
 schema/
@@ -47,11 +47,12 @@ The canonical schemas are maintained in `audiflow-preset-editor/crates/preset_co
 
 ## Updating vendored schemas
 
-1. Branch from `main`
-2. Copy updated schema files from `audiflow-preset-editor/crates/preset_core/assets/` into `schema/` (and update `schema/VERSION` on a schema major bump)
-3. Run local validation: `schema/scripts/validate.sh presets/`
-4. Fix any data that no longer conforms
-5. Commit and open a PR into `main`
+1. Branch from `develop` (for a schema major, use `feat/vN`; see `docs/development/version-branch-rollout.md`)
+2. Copy updated schema files from `audiflow-preset-editor/crates/preset_core/assets/` into `schema/`
+3. On a schema major bump, set the new major N in both `schema/VERSION` and `presets/meta.json:.schemaVersion`. Local `validate.sh` picks the editor release from `schema/VERSION`, but CI (`validate.yml`, `bump-versions.yml`) picks it from `presets/meta.json:.schemaVersion`; if only one changes, local and CI validate against different majors.
+4. Run local validation: `schema/scripts/validate.sh presets/`
+5. Migrate any data that no longer conforms
+6. Commit and open a PR into `develop`; promote to prod later with a PR from `develop` into `main`
 
 ## Validation
 
