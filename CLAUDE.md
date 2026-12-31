@@ -27,7 +27,7 @@ The single data repo in the audiflow ecosystem (3 repos: app, editor, config dat
 
 - Preset configurations for all environments (JSON under `presets/`)
 - CI deployment to GitHub Pages (via `.github/workflows/deploy-pages.yml`)
-- Schema vendoring for local validation (`schema/`)
+- Vendored schema copies and local validation tooling (`schema/`; validation runs the `audiflow-editor` binary, which embeds the schemas)
 
 ## Non-responsibilities
 
@@ -38,7 +38,7 @@ The single data repo in the audiflow ecosystem (3 repos: app, editor, config dat
 ## File layout
 
 ```
-.github/workflows/    # CI: validate, bump-versions, deploy-pages
+.github/workflows/    # CI: validate, bump-versions, deploy-pages, cla
 docs/                 # Repository documentation
 scripts/              # CI helpers (scripts/ci/*) + repo tooling
 presets/
@@ -54,7 +54,9 @@ tests/scripts/                 # Bash test harness for scripts/ci/
 ## Validation
 
 ```bash
-# Local schema validation (requires uv)
+# Local validation (requires gh CLI; downloads the audiflow-editor release
+# matching schema/VERSION into .cache/bin/). No arguments = all of presets/
+schema/scripts/validate.sh
 schema/scripts/validate.sh presets/**/*.json
 
 # CI validates on PR via editor's pre-compiled audiflow-editor binary
