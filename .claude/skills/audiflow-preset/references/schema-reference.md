@@ -1,14 +1,14 @@
-# Schema Reference (v6)
+# Schema Reference (v8)
 
-Schema reference for audiflow preset configuration files. Covers all three schema levels: pattern index, pattern meta, and playlist definition.
+Schema reference for audiflow preset configuration files. Covers all three schema levels: preset index, preset meta, and playlist definition.
 
-Schema version: **5** (backwards-compatible with v4 fields accepted as aliases).
+Schema version: **8** (`schema/VERSION`). The schemas in `schema/` are vendored from `audiflow-preset-editor/crates/preset_core/assets/`. Every object sets `additionalProperties: false`, so legacy v4 fields are rejected rather than accepted as aliases.
 
 ## Table of Contents
 
 - [Three-Level Hierarchy](#three-level-hierarchy)
-- [Pattern Index](#pattern-index)
-- [Pattern Meta](#pattern-meta)
+- [Preset Index](#preset-index)
+- [Preset Meta](#preset-meta)
 - [Playlist Definition](#playlist-definition)
   - [Required Fields](#required-fields)
   - [episodeFilters](#episodefilters)
@@ -24,7 +24,7 @@ Schema version: **5** (backwards-compatible with v4 fields accepted as aliases).
 - [NumberingExtractor](#numberingextractor)
 - [StaticClassifier](#staticclassifier)
 - [Sort Rules](#sort-rules)
-- [Pattern ID Derivation](#pattern-id-derivation)
+- [Preset ID Derivation](#preset-id-derivation)
 
 ---
 
@@ -33,19 +33,19 @@ Schema version: **5** (backwards-compatible with v4 fields accepted as aliases).
 Configuration data is organized in a three-level file hierarchy:
 
 ```
-patterns/
-  meta.json                          # Level 1: Pattern Index
-  {patternId}/
-    meta.json                        # Level 2: Pattern Meta
+presets/
+  meta.json                          # Level 1: Preset Index
+  {presetId}/
+    meta.json                        # Level 2: Preset Meta
     playlists/
       {playlistId}.json              # Level 3: Playlist Definition
 ```
 
-**Level 1 -- Pattern Index** (`patterns/meta.json`): Root index listing all available patterns. The app fetches this first and uses `feedUrlHints` for fast pre-filtering.
+**Level 1 -- Preset Index** (`presets/meta.json`): Root index listing all available presets. The app fetches this first and uses `feedUrlHints` for fast pre-filtering.
 
-**Level 2 -- Pattern Meta** (`{patternId}/meta.json`): Per-podcast metadata containing feed URLs for matching and an ordered list of playlist IDs.
+**Level 2 -- Preset Meta** (`{presetId}/meta.json`): Per-podcast metadata containing feed URLs for matching and an ordered list of playlist IDs.
 
-**Level 3 -- Playlist Definition** (`{patternId}/playlists/{playlistId}.json`): Individual playlist configuration defining how episodes are filtered, grouped, and displayed.
+**Level 3 -- Playlist Definition** (`{presetId}/playlists/{playlistId}.json`): Individual playlist configuration defining how episodes are filtered, grouped, and displayed.
 
 ---
 
@@ -65,13 +65,13 @@ Root index of all presets. The app fetches this file first and compares `dataVer
 | `schemaVersion` | integer | yes | Schema structure version. Bumped when JSON structure changes. |
 | `presets` | array | yes | Summary entries, one per preset. `audiflow-editor validate` rejects a repeated `id`. |
 
-### PresetSummary
+### PresetIndexEntry
 
 Each element in the `presets` array:
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `id` | string | yes | Preset identifier. See [Pattern ID Derivation](#pattern-id-derivation). |
+| `id` | string | yes | Preset identifier. See [Preset ID Derivation](#preset-id-derivation). |
 | `dataVersion` | integer | yes | Mirrors `{id}/meta.json` dataVersion for stale-cache detection. |
 | `displayName` | string | yes | Human-readable podcast name for admin/editor UIs. |
 | `feedUrlHints` | string[] | yes | Substrings of the feed URLs for fast pre-filtering, one per feed URL in the same order as `feedUrls` (min 1, no repeats). |
@@ -97,11 +97,11 @@ Each element in the `presets` array:
 
 ---
 
-## Pattern Meta
+## Preset Meta
 
-**File:** `{patternId}/meta.json`
+**File:** `{presetId}/meta.json`
 
-**Schema:** `https://audiflow.app/schema/v6/pattern-meta.json`
+**Schema:** `https://audiflow.app/schema/v8/preset-meta.json`
 
 Per-podcast metadata. The app matches incoming feeds against `podcastGuid` (preferred) or `feedUrls` to find the right config.
 
@@ -109,12 +109,13 @@ Per-podcast metadata. The app matches incoming feeds against `podcastGuid` (pref
 
 | Field | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
-| `dataVersion` | integer | yes | -- | Monotonically increasing. Bumped when any file in this pattern changes. |
+| `dataVersion` | integer | yes | -- | Monotonically increasing (min 1). Bumped by CI when any file in this preset changes. |
 | `id` | string | yes | -- | Must match the parent directory name. |
 | `podcastGuid` | string | no | -- | Podcast's RSS GUID. Takes priority over feed URL matching. |
-| `feedUrls` | string[] | yes | -- | One or more RSS feed URLs. Supports host-migration scenarios. |
+| `feedUrls` | string[] | yes | -- | One or more RSS feed URLs (min 1). Supports host-migration scenarios. |
 | `yearGroupedEpisodes` | boolean | no | `false` | Show year headers in the main episode list (independent of playlist grouping). |
-| `playlists` | string[] | yes | -- | Ordered list of playlist definition IDs. Determines display order. |
+| `showEpisodeThumbnail` | boolean | no | `true` | Show thumbnails on each row of the main podcast episode list. The page header artwork is unaffected. |
+| `playlists` | string[] | yes | -- | Ordered list of playlist definition IDs (min 1). Determines display order. |
 
 ### Example
 
@@ -127,6 +128,7 @@ Per-podcast metadata. The app matches incoming feeds against `podcastGuid` (pref
     "https://anchor.fm/s/8c2088c/podcast/rss"
   ],
   "yearGroupedEpisodes": true,
+  "showEpisodeThumbnail": false,
   "playlists": ["regular", "extras", "shorts"]
 }
 ```
@@ -135,9 +137,9 @@ Per-podcast metadata. The app matches incoming feeds against `podcastGuid` (pref
 
 ## Playlist Definition
 
-**File:** `{patternId}/playlists/{playlistId}.json`
+**File:** `{presetId}/playlists/{playlistId}.json`
 
-**Schema:** `https://audiflow.app/schema/v6/playlist-definition.json`
+**Schema:** `https://audiflow.app/schema/v8/playlist-definition.json`
 
 Defines how a playlist filters, groups, and displays episodes. The field layout follows the data processing pipeline:
 
@@ -159,15 +161,17 @@ episodeFilters   -->  filter episodes before processing
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
-| `id` | string | yes | Unique within the pattern. Must match filename (without `.json`). |
+| `id` | string | yes | Unique within the preset. Must match filename (without `.json`). |
 | `displayName` | string | yes | Name shown to users in the app. |
-| `priority` | integer | no | Default `0`. Lower numbers claim episodes first. Playlists with filters always run before filter-less ones. |
+| `priority` | integer | yes | Minimum `0`. Lower numbers claim episodes first. Playlists with filters always run before filter-less ones. The editor assigns it from the preset meta `playlists` order. |
+| `grouping` | object | yes | How episodes are grouped. See [grouping](#grouping). |
 
 ```json
 {
   "id": "regular",
   "displayName": "Regular Series",
-  "priority": 0
+  "priority": 0,
+  "grouping": { "by": "seasonNumber" }
 }
 ```
 
@@ -179,7 +183,7 @@ Optional. Pre-processing step that includes/excludes episodes before grouping.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `require` | EpisodeFilterEntry[] | Include rules (AND). All rules must match for an episode to be included. |
+| `require` | EpisodeFilterEntry[] | Include rules (OR). An episode is included when it matches ANY rule. |
 | `exclude` | EpisodeFilterEntry[] | Exclude rules (OR). Any matching rule rejects the episode. |
 
 **EpisodeFilterEntry**: At least one field required. When multiple fields are specified, all must match (AND).
@@ -227,7 +231,7 @@ Required. Defines how episodes are organized into groups.
 }
 ```
 
-**Legacy note:** In v4, `resolverType` was a top-level field and `numberingExtractor` lived at root level. Both are accepted as aliases during migration.
+**Legacy note:** In v4, `resolverType` was a top-level field and `numberingExtractor` lived at root level. The v8 schema rejects both at the top level.
 
 ---
 
@@ -237,14 +241,13 @@ Optional. Controls how groups map to dropdown entries in the app UI. When absent
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `partitionBy` | enum | `"group"`, `"seasonNumber"`, or `"year"`. |
+| `partitionBy` | enum | `"seasonNumber"` or `"year"`. |
 | `titleExtractor` | object | Generates display names for partitioned entries. Used with `seasonNumber` or `year`. See [TitleExtractor](#titleextractor). |
 
 **partitionBy values:**
 
 | Value | Behavior |
 |-------|----------|
-| `"group"` | Each group becomes its own dropdown entry. |
 | `"seasonNumber"` | Groups are organized under season-number entries. |
 | `"year"` | Groups are organized under year entries. |
 | _(absent)_ | Single entry containing all groups as cards. |
@@ -255,13 +258,13 @@ Optional. Controls how groups map to dropdown entries in the app UI. When absent
     "partitionBy": "seasonNumber",
     "titleExtractor": {
       "source": "seasonNumber",
-      "template": "Season {value}"
+      "template": "Season ${0}"
     }
   }
 }
 ```
 
-**Legacy note:** Replaces v4 `presentation`. `"combined"` maps to no selector; `"separate"` maps to `{ "partitionBy": "group" }`.
+**Legacy note:** Replaces v4 `presentation`. `"combined"` maps to no selector. The v8 schema has no per-group partition value.
 
 ---
 
@@ -273,28 +276,27 @@ Optional. Controls how the group list is arranged.
 |-------|------|---------|-------------|
 | `sort` | SortRule | natural order | Sort rule for groups. See [Sort Rules](#sort-rules). |
 | `userSortable` | boolean | `true` | Allow users to flip between ascending/descending. |
-| `sectionBy` | object | -- | Controls section headers in the list. |
+| `yearBinding` | enum | `"none"` | How groups relate to year sections. Overridable per-classifier via `grouping.staticClassifiers[].groupListing.yearBinding`. |
 
-**sectionBy:**
+**yearBinding values:**
 
-| Field | Type | Description |
-|-------|------|-------------|
-| `year` | object | `{ "pin": boolean }` -- when `pin` is true, each group is pinned to the year of its earliest episode. |
-| `seasonNumber` | boolean | When true, groups are sectioned by season number. |
+| Value | Behavior |
+|-------|----------|
+| `"none"` | Flat list, no year sections. |
+| `"pinToYear"` | Each group appears once, under the year of its earliest episode. |
+| `"splitByYear"` | A group appears once for every year it has episodes in. |
 
 ```json
 {
   "groupListing": {
     "sort": { "field": "playlistNumber", "order": "ascending" },
     "userSortable": true,
-    "sectionBy": {
-      "year": { "pin": true }
-    }
+    "yearBinding": "pinToYear"
   }
 }
 ```
 
-**Legacy note:** Replaces v4 `groupList`. The v4 `groupList.yearBinding` is replaced by `groupListing.sectionBy`. The v4 `groupList.showDateRange` moved to `groupItem.showDateRange`.
+**Legacy note:** Replaces v4 `groupList`. The v4 `groupList.yearBinding` is now `groupListing.yearBinding`. The v4 `groupList.showDateRange` moved to `groupItem.showDateRange`.
 
 ---
 
@@ -306,8 +308,9 @@ Optional. Default display settings for individual group cards. Overridable per-c
 |-------|------|---------|-------------|
 | `showDateRange` | boolean | `false` | Show the date range (earliest to latest) on group cards. |
 | `pinToYear` | boolean | `false` | Pin group to its earliest year's section. |
-| `prependSeasonNumber` | boolean | `false` | Prefix group title with `S{n}` (e.g., "S13 Lincoln Arc"). |
-| `titleExtractor` | object | -- | Generates display names for group titles. See [TitleExtractor](#titleextractor). |
+| `prependSeasonNumber` | boolean | `false` | Prefix group title with `S{n}` (e.g., "S13 Lincoln Arc"). Only meaningful for `seasonNumber` grouping. |
+| `showThumbnail` | boolean | `true` | Show a thumbnail on each group card in this playlist. |
+| `titleExtractor` | object | -- | Generates display names for group titles. Used by `seasonNumber`, `year`, and `titleDiscovery`; ignored by `titleClassifier`. See [TitleExtractor](#titleextractor). |
 
 ```json
 {
@@ -315,11 +318,11 @@ Optional. Default display settings for individual group cards. Overridable per-c
     "showDateRange": true,
     "pinToYear": true,
     "prependSeasonNumber": false,
+    "showThumbnail": false,
     "titleExtractor": {
       "source": "title",
-      "pattern": "COTEN RADIO\\s*([^]+?)\\s*\\d+",
-      "group": 1,
-      "fallbackValue": "Other"
+      "pattern": "【COTEN RADIO\\s*([^】]+)編\\s*(\\d+)】",
+      "template": "${1}"
     }
   }
 }
@@ -358,6 +361,7 @@ Optional. Default display settings for individual episode rows. Overridable per-
 | Field | Type | Description |
 |-------|------|-------------|
 | `titleExtractor` | object | Transforms episode display names. Strips redundant information conveyed by group context. See [TitleExtractor](#titleextractor). |
+| `showThumbnail` | boolean | Show a thumbnail on each episode row inside a group. Default `true`. |
 
 ```json
 {
@@ -365,8 +369,9 @@ Optional. Default display settings for individual episode rows. Overridable per-
     "titleExtractor": {
       "source": "title",
       "pattern": "#\\d+(?:-\\d+)?\\s+(.+?)\\s*\\[",
-      "group": 1
-    }
+      "template": "${1}"
+    },
+    "showThumbnail": false
   }
 }
 ```
@@ -377,21 +382,22 @@ Optional. Default display settings for individual episode rows. Overridable per-
 
 ### Legacy v4 Fields
 
-The following top-level fields are accepted as aliases during v4-to-v5 migration. Use v5 equivalents for new configurations.
+The following v4 fields were renamed or moved. The v8 schema rejects them (`additionalProperties: false`); use this table to migrate old configs.
 
-| Legacy v4 Field | v5 Equivalent | Migration Notes |
+| Legacy v4 Field | v8 Equivalent | Migration Notes |
 |-----------------|---------------|-----------------|
 | `resolverType` | `grouping.by` | Direct rename. |
-| `groups` | `grouping.staticClassifiers` | Direct rename. |
+| `groups` | `grouping.staticClassifiers` | Renamed. Each classifier's `pattern` is now an object: `{ "source": "title", "pattern": "..." }`. |
 | `numberingExtractor` | `grouping.numberingExtractor` | Moved into grouping block. |
-| `presentation` | `selector` | `"combined"` = no selector; `"separate"` = `{ partitionBy: "group" }`. |
+| `presentation` | `selector` | `"combined"` = no selector. |
 | `groupList` | `groupListing` + `groupItem` | Split: collection settings to `groupListing`, item settings to `groupItem`. |
-| `groupList.yearBinding` | `groupListing.sectionBy` | Expanded to support multiple sectioning axes. |
+| `groupList.yearBinding` | `groupListing.yearBinding` | Same values: `none`, `pinToYear`, `splitByYear`. |
 | `groupList.showDateRange` | `groupItem.showDateRange` | Moved from collection to item level. |
 | `titleExtractor` (top-level) | `groupItem.titleExtractor` | Moved to where it semantically belongs. |
 | `prependSeasonNumber` | `groupItem.prependSeasonNumber` | Moved to where it semantically belongs. |
 | `episodeList` | `episodeListing` + `episodeItem` | Split: collection settings to `episodeListing`, item settings to `episodeItem`. |
 | `episodeList.titleExtractor` | `episodeItem.titleExtractor` | Moved from collection to item level. |
+| `titleExtractor.group` | `titleExtractor.template` | `"group": 1` becomes `"template": "${1}"`. The `{value}` placeholder becomes `${0}`. |
 
 ---
 
@@ -442,7 +448,7 @@ Groups episodes by publication year.
 
 Finds recurring patterns in episode titles and groups by them, in the order they first appear in the feed.
 
-- Uses `groupItem.titleExtractor` to derive group names; capture group 1 becomes the group name.
+- Uses `groupItem.titleExtractor` to derive group names; the `template` references capture groups as `${1}`, `${2}`, ...
 - Best for podcasts with titled story arcs or recurring guest series.
 
 ```json
@@ -453,8 +459,8 @@ Finds recurring patterns in episode titles and groups by them, in the order they
   "groupItem": {
     "titleExtractor": {
       "source": "title",
-      "pattern": "[(.+?)\\s*]",
-      "group": 1
+      "pattern": "【(.+?)\\s*編",
+      "template": "${1}"
     }
   }
 }
@@ -465,7 +471,7 @@ Finds recurring patterns in episode titles and groups by them, in the order they
 Groups episodes by matching titles against patterns defined in `grouping.staticClassifiers`.
 
 - Classifiers are evaluated in order; first match wins.
-- A classifier without a `pattern` acts as a catch-all for unmatched episodes.
+- A classifier without a `pattern` acts as a catch-all for unmatched episodes. Omit the field; `null` is rejected.
 - Group display names come from the classifier's `displayName` (not from `titleExtractor`).
 - Requires `grouping.staticClassifiers`.
 
@@ -477,12 +483,11 @@ Groups episodes by matching titles against patterns defined in `grouping.staticC
       {
         "id": "main-series",
         "displayName": "Main Series",
-        "pattern": "\\[\\d+-\\d+\\]"
+        "pattern": { "source": "title", "pattern": "\\[\\d+-\\d+\\]" }
       },
       {
         "id": "extras",
-        "displayName": "Extras",
-        "pattern": null
+        "displayName": "Extras"
       }
     ]
   }
@@ -495,16 +500,15 @@ Groups episodes by matching titles against patterns defined in `grouping.staticC
 
 Shared type used by `groupItem.titleExtractor`, `episodeItem.titleExtractor`, and `selector.titleExtractor`.
 
-Generates a display name from episode data using a pipeline: read source -> match pattern -> format with template -> fallback on failure.
+Generates a display name from episode data using a pipeline: read source -> match pattern -> render template -> fallback on failure.
 
 ### Fields
 
 | Field | Type | Required | Default | Description |
 |-------|------|----------|---------|-------------|
 | `source` | enum | yes | -- | `"title"`, `"description"`, `"seasonNumber"`, or `"episodeNumber"`. |
-| `pattern` | string | no | -- | Regex to match against the source value. Use capture groups `()` to extract parts. |
-| `group` | integer | no | `0` | Which capture group to use. `0` = entire match, `1` = first group, etc. |
-| `template` | string | no | -- | Format string with `{value}` placeholder. |
+| `pattern` | string | no | -- | Regex to match against the source value. Use capture groups `()` to extract parts; reference them in `template`. |
+| `template` | string | no | `${0}` | Format string. `${0}` is the entire match (or the raw source value when there is no `pattern`); `${1}`, `${2}`, ... are capture groups. Out-of-range references render as empty. |
 | `fallback` | TitleExtractor | no | -- | Tried when the current step fails to match. Supports chaining. |
 | `fallbackValue` | string | no | -- | Default name when source is `seasonNumber` or `episodeNumber` and the value is missing or zero. Checked before pattern matching. No effect for `title` or `description` sources. |
 
@@ -512,8 +516,8 @@ Generates a display name from episode data using a pipeline: read source -> matc
 
 1. Read the value from `source`.
 2. If `fallbackValue` is set and source is `seasonNumber`/`episodeNumber` with a missing or zero value, return `fallbackValue`.
-3. If `pattern` is set, match against the value and extract the specified `group`.
-4. If `template` is set, substitute `{value}` with the extracted text.
+3. If `pattern` is set, match against the value.
+4. Render `template`, substituting each `${N}` (default `${0}`).
 5. If any step fails, try the `fallback` extractor (recursive).
 
 ### Examples
@@ -523,7 +527,7 @@ Generates a display name from episode data using a pipeline: read source -> matc
 ```json
 {
   "source": "seasonNumber",
-  "template": "Season {value}",
+  "template": "Season ${0}",
   "fallbackValue": "Specials"
 }
 ```
@@ -534,7 +538,17 @@ Generates a display name from episode data using a pipeline: read source -> matc
 {
   "source": "title",
   "pattern": "#\\d+\\s+(.+?)\\s*$",
-  "group": 1
+  "template": "${1}"
+}
+```
+
+**Multi-capture composition (number and title):**
+
+```json
+{
+  "source": "title",
+  "pattern": "-(\\d+)】\\s*([^【]+)",
+  "template": "${1}. ${2}"
 }
 ```
 
@@ -543,14 +557,13 @@ Generates a display name from episode data using a pipeline: read source -> matc
 ```json
 {
   "source": "title",
-  "pattern": "COTEN RADIO\\s*([^]+?)\\s*\\d+",
-  "group": 1,
+  "pattern": "【COTEN RADIO\\s*([^】]+)編\\s*(\\d+)】",
+  "template": "${1}",
   "fallback": {
     "source": "title",
-    "pattern": "COTEN RADIO\\s*(.+?)\\s*\\d+",
-    "group": 1
-  },
-  "fallbackValue": "Other"
+    "pattern": "【COTEN RADIO\\s*(.+?)\\s*(\\d+)】",
+    "template": "${1}"
+  }
 }
 ```
 
@@ -607,7 +620,7 @@ Parses season and episode numbers from episode text using a three-tier approach:
 
 Defines a group within `grouping.staticClassifiers` (required for `titleClassifier` method). In v4, this type was called `GroupDef`.
 
-Each classifier matches episodes by title pattern. Classifiers are evaluated in order; the first matching pattern claims the episode. A classifier without a `pattern` acts as a catch-all for unmatched episodes and should be placed last.
+Each classifier matches episodes with a regex against the episode title or description. Classifiers are evaluated in order; the first matching pattern claims the episode. A classifier without a `pattern` acts as a catch-all for unmatched episodes and should be placed last.
 
 ### Fields
 
@@ -615,7 +628,8 @@ Each classifier matches episodes by title pattern. Classifiers are evaluated in 
 |-------|------|----------|-------------|
 | `id` | string | yes | Unique identifier within the playlist. |
 | `displayName` | string | yes | Name shown to users. Always used as-is (not overridden by `titleExtractor`). |
-| `pattern` | string | no | Regex matched against episode titles. Omit to create a catch-all. |
+| `pattern` | Matcher | no | `{ "source": "title" \| "description", "pattern": "<regex>" }`. Case-insensitive for `titleClassifier`. Omit to create a catch-all. |
+| `groupListing` | object | no | Per-classifier override for the group list (`yearBinding`). |
 | `groupItem` | object | no | Per-classifier override for group card display. |
 | `episodeListing` | object | no | Per-classifier override for episode arrangement. |
 | `episodeItem` | object | no | Per-classifier override for episode row display. |
@@ -629,9 +643,10 @@ Each classifier can override playlist-level defaults for display and behavior. O
 
 | Section | Overridable Fields |
 |---------|--------------------|
-| `groupItem` | `showDateRange`, `pinToYear` |
-| `episodeListing` | `sort` |
-| `episodeItem` | `titleExtractor` |
+| `groupListing` | `yearBinding` |
+| `groupItem` | `showDateRange`, `showThumbnail` |
+| `episodeListing` | `sort`, `showYearHeaders` |
+| `episodeItem` | `titleExtractor`, `showThumbnail` |
 | `numberingExtractor` | All fields (replaces the playlist-level extractor entirely) |
 
 ### Example
@@ -644,7 +659,7 @@ Each classifier can override playlist-level defaults for display and behavior. O
       {
         "id": "main",
         "displayName": "Main Series",
-        "pattern": "\\[\\d+-\\d+\\]",
+        "pattern": { "source": "title", "pattern": "\\[\\d+-\\d+\\]" },
         "groupItem": { "showDateRange": true },
         "episodeListing": {
           "sort": { "field": "episodeNumber", "order": "ascending" }
@@ -653,14 +668,14 @@ Each classifier can override playlist-level defaults for display and behavior. O
           "titleExtractor": {
             "source": "title",
             "pattern": "\\]\\s*(.+)",
-            "group": 1
+            "template": "${1}"
           }
         }
       },
       {
         "id": "extras",
         "displayName": "Extras",
-        "pattern": null,
+        "groupListing": { "yearBinding": "splitByYear" },
         "groupItem": { "showDateRange": false },
         "episodeListing": {
           "sort": { "field": "publishedAt", "order": "descending" }
@@ -673,15 +688,16 @@ Each classifier can override playlist-level defaults for display and behavior. O
 
 ### Legacy v4 Fields in GroupDef
 
-The v4 `GroupDef` type contained `display` and `episodeList` sub-objects that map to v5 overrides:
+The v4 `GroupDef` type contained `display` and `episodeList` sub-objects that map to v8 overrides:
 
-| v4 GroupDef Field | v5 StaticClassifier Field |
+| v4 GroupDef Field | v8 StaticClassifier Field |
 |-------------------|---------------------------|
+| `pattern` (string) | `pattern` (Matcher object with `source` and `pattern`) |
 | `display.showDateRange` | `groupItem.showDateRange` |
-| `display.yearBinding` | `groupItem.pinToYear` (for `pinToYear` binding) |
+| `display.yearBinding` | `groupListing.yearBinding` |
 | `episodeList.sort` | `episodeListing.sort` |
 | `episodeList.titleExtractor` | `episodeItem.titleExtractor` |
-| `episodeList.showYearHeaders` | _(not overridable per-classifier in v5)_ |
+| `episodeList.showYearHeaders` | `episodeListing.showYearHeaders` |
 
 ---
 
@@ -738,19 +754,21 @@ Used in `episodeListing.sort` and per-classifier `episodeListing.sort`.
 
 ---
 
-## Pattern ID Derivation
+## Preset ID Derivation
 
-Pattern IDs are semi-deterministic, computed at creation time:
+Preset IDs are semi-deterministic, computed at creation time (`preset_core` `services/preset_id.rs`):
 
-1. If `podcastGuid` is available: `md5(podcastGuid)[0:12]`
-2. Otherwise: `md5(feedUrls[0])[0:12]`
+1. If `podcastGuid` is non-empty after trimming: `md5(podcastGuid)[0:12]`
+2. Otherwise: `md5` of the first non-empty (trimmed) entry in `feedUrls`, first 12 hex characters
 
 The ID is a 12-character hex string derived from the MD5 hash. Once created, the ID is stable and used to construct all file paths:
 
-- `{id}/meta.json` -- pattern metadata
+- `{id}/meta.json` -- preset metadata
 - `{id}/playlists/{playlistId}.json` -- playlist definitions
 
 The ID must match across:
-- `patterns/meta.json` entry `id`
+- `presets/meta.json` entry `id`
 - `{id}/meta.json` field `id`
-- The directory name containing the pattern files
+- The directory name containing the preset files
+
+`audiflow-editor validate` re-derives every 12-lowercase-hex ID from `podcastGuid` / `feedUrls` and fails on a mismatch. IDs in any other format are grandfathered and not checked.

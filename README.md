@@ -16,10 +16,12 @@ Two long-lived branches:
 
 | Branch | Role |
 |--------|------|
-| `main` | Promoted/stable. Auto-tagged `prod/v{schemaVersion}.{dataVersion}` on each push. |
-| `develop` | Current-major working branch. Auto-tagged `dev/v{schemaVersion}.{dataVersion}` on each push. |
+| `main` | Promoted/stable. Each push touching `presets/**.json` is auto-tagged `prod/v{schemaVersion}.{dataVersion}`. |
+| `develop` | Current-major integration branch. Each push touching `presets/**.json` is auto-tagged `dev/v{schemaVersion}.{dataVersion}`. |
 
-`presets/` and `schema/` live at the repo root on both branches.
+An unmerged PR branch commit can also be previewed on the dev channel by pushing a `dev/v{schemaVersion}.{dataVersion}` tag by hand (see [docs/architecture/multi-env-deploy.md](docs/architecture/multi-env-deploy.md#dev-channel)).
+
+`presets/` and `schema/` live at the repo root.
 
 Deployment is driven by **tags**, not branches. Each tag push builds a Pages artifact from the winning tags' contents and deploys it via GitHub Actions; the Pages source is set to "GitHub Actions" (no persistent deploy branch). Per `(env, major)`, the highest-minor tag wins:
 
@@ -44,7 +46,7 @@ presets/
       {playlistId}.json        # Playlist definition: resolver, grouping, display rules
 schema/
   *.schema.json                # Vendored JSON schemas (SSoT is in the editor repo)
-  scripts/validate.sh          # Local validation (requires uv)
+  scripts/validate.sh          # Local validation (requires gh CLI)
 scripts/ci/                    # Shell helpers used by CI workflows
 tests/scripts/                 # Bash test harness for scripts/ci/
 ```
@@ -54,9 +56,9 @@ The app loads configs lazily: root index -> preset meta -> individual playlists.
 ## Validation
 
 ```bash
-# Local (requires uv)
+# Local (requires gh CLI; downloads the audiflow-editor release matching schema/VERSION)
 schema/scripts/validate.sh presets/meta.json
-schema/scripts/validate.sh presets/coten_radio/playlists/regular.json
+schema/scripts/validate.sh presets/2e86c4b573b7/playlists/regular.json
 
 # CI runs audiflow-editor validate on PRs (see .github/workflows/validate.yml)
 ```

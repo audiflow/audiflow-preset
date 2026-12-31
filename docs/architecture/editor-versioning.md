@@ -8,17 +8,19 @@ The editor publishes `audiflow-editor` binaries via GitHub Releases using two ta
 
 | Tag | Type | Example | Purpose |
 |-----|------|---------|---------|
-| `v7.1.0` | immutable | specific release | Reproducibility, changelogs |
-| `v7` | mutable | always points to latest v7.x | CI consumption |
+| `v8.0.0` | immutable | specific release | Reproducibility, changelogs |
+| `v8` | mutable | always points to latest v8.x | CI consumption |
 
 This follows the same convention as GitHub Actions (e.g., `actions/checkout@v4`).
 
 ### Editor release workflow
 
-1. `cargo build --release` produces `audiflow-editor` for linux-x64
-2. Create GitHub Release for the immutable tag (`v7.1.0`) with binary attached
-3. Move the mutable `v7` tag to the new commit
-4. Update the `v7` release to attach the latest binary
+`release.yml` runs on every push to the editor's `main`:
+
+1. Read the version from the workspace `Cargo.toml` (e.g. `8.0.0`) and publish the crates to crates.io (an already-published version is skipped)
+2. `cargo build --release` produces `audiflow-editor-{target}` for linux (x86_64, aarch64), macOS (x86_64, aarch64), and Windows (x86_64)
+3. Create the GitHub Release for the immutable tag (`v8.0.0`) with the binaries attached, unless it already exists
+4. Delete and recreate the mutable `v8` release and tag at the new commit with the latest binaries
 
 ### Data repo CI consumption
 
@@ -41,18 +43,7 @@ No Rust toolchain, no clone, no `cargo build` required. Branch name is not used.
 
 ## Version branch model
 
-The editor also maintains version branches for development:
-
-| Branch | Purpose |
-|--------|---------|
-| `main` | Latest development, may contain unreleased schema changes |
-| `v7` | Stable tooling for schema v7 |
-
-When a new schema version ships:
-1. Create `v{N}` branch from `main` (or from `v{N-1}` if incremental)
-2. Schema changes go to `main` first, then to the new version branch
-3. Bug fixes to old versions are cherry-picked to the relevant `v{N}` branch
-4. Each cherry-pick triggers a minor release (e.g., `v7.1.0` -> `v7.2.0`)
+Releases are cut only from the editor's `main`. `release.yml` also fast-forwards a `v{N}` branch to `main`, where `N` comes from the `$id` of `crates/preset_core/assets/playlist-definition.schema.json`, but only if that branch exists and has not diverged; otherwise the step is skipped. Pushes to a `v{N}` branch do not trigger a release.
 
 ## What lives on version branches
 
